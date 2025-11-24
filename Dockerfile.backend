@@ -1,0 +1,33 @@
+# ETAPA 1: BUILD (Compilación de la aplicación Java/Maven)
+FROM maven:3.9-eclipse-temurin-21 AS builder
+
+# Establece el directorio de trabajo dentro del contenedor
+WORKDIR /app
+
+# Copia los archivos de configuración de Maven
+COPY pom.xml .
+# Copia todo el código fuente del microservicio (Model, Controller, Service, etc.)
+COPY src /app/src
+
+# Compila el proyecto Spring Boot. 
+RUN mvn clean install -DskipTests
+
+# RUN (Creación de la imagen final de ejecución)
+FROM eclipse-temurin:21-jre-alpine
+
+ARG JAR_FILE=target/sum3-0.0.1-SNAPSHOT.jar
+
+# Etiqueta el contenedor con información importante
+LABEL maintainer="Jose Maldonado SUM2"
+LABEL version="1.0"
+LABEL description="Microservicio Spring Boot para Sumativa 2"
+
+ENV TZ=America/Santiago
+
+COPY --from=builder /app/${JAR_FILE} app.jar
+
+# Exponer el puerto donde corre Spring Boot (definido en application.properties como 9090)
+EXPOSE 9090
+
+# Punto de entrada para ejecutar la aplicación
+ENTRYPOINT ["java", "-jar", "app.jar"]
